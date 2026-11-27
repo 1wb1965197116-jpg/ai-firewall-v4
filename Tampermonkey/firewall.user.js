@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const API = "https://ai-firewall-v4.onrender.com";
+  const API = "https://ai-firewall-v4-ku80.onrender.com";
 
   let USER_TOKEN = localStorage.getItem("ai_firewall_token");
 
