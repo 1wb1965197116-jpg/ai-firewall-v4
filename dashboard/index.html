@@ -1,51 +1,9 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>AI Firewall Dashboard</title>
-</head>
-<body>
-
-<h2>AI Firewall Dashboard</h2>
-
-<input id="username" placeholder="username">
-<input id="password" placeholder="password" type="password">
-<button onclick="login()">Login</button>
-
-<pre id="feed"></pre>
-
-<script>
-let token = "";
-
-async function login() {
-  const res = await fetch("https://YOUR-RENDER-URL.onrender.com/login", {
-    method: "POST",
-    headers: {"Content-Type":"application/json"},
-    body: JSON.stringify({
-      username: username.value,
-      password: password.value
-    })
-  });
-
-  const data = await res.json();
-
-  token = data.token;
-
-  startSocket();
-}
-
-function startSocket() {
-  const socket = new WebSocket("wss://YOUR-RENDER-URL.onrender.com");
-
-  socket.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-
-    if (data.user && data.user !== username.value) return;
-
-    feed.innerText =
-      JSON.stringify(data, null, 2) + "\n\n" + feed.innerText;
-  };
-}
-</script>
-
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Firewall Dashboard</title><style>body{font:16px system-ui;background:#101722;color:#f4f6fb;margin:0;padding:24px}main{max-width:850px;margin:auto}section{background:#1b2738;border:1px solid #35465e;border-radius:12px;padding:18px;margin:14px 0}input,button{font:inherit;padding:10px;border-radius:7px;margin:5px 0;box-sizing:border-box}input{width:100%;background:#0d1521;color:white;border:1px solid #60728b}button{cursor:pointer;background:#416ee5;color:white;border:0;margin-right:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto}#status{min-height:1.3em}</style></head><body><main><h1>AI Firewall Dashboard</h1><section><p>Create an account or sign in. Passwords are hashed by the server; the demo account store resets when the service restarts.</p><input id="username" autocomplete="username" placeholder="Username (3–40 characters)"><input id="password" type="password" autocomplete="current-password" placeholder="Password (at least 10 characters)"><button id="register">Register</button><button id="login">Login</button><button id="logout">Logout</button><p id="status" role="status"></p></section><section><h2>Live firewall events</h2><pre id="feed">Sign in to view your events.</pre></section></main><script>
+const $=id=>document.getElementById(id);let token=sessionStorage.getItem("aiFirewallToken")||"";let socket=null;
+function status(t){$("status").textContent=t;}
+function addEvent(e){$("feed").textContent=JSON.stringify(e,null,2)+"\\n\\n"+$("feed").textContent;}
+async function auth(action){const username=$("username").value.trim(),password=$("password").value;try{const r=await fetch("/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username,password})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Authentication failed.");token=d.token;sessionStorage.setItem("aiFirewallToken",token);status(action==="register"?"Account created.":"Signed in.");connect();}catch(e){status(e.message);}}
+function connect(){if(!token)return;if(socket)socket.close();socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/?token="+encodeURIComponent(token));socket.onmessage=e=>{try{addEvent(JSON.parse(e.data));}catch{}};fetch("/events?token="+encodeURIComponent(token)).then(r=>r.ok?r.json():[]).then(list=>{if(Array.isArray(list)){$("feed").textContent="";list.slice(-100).reverse().forEach(addEvent);}}).catch(()=>{});}
+$("register").onclick=()=>auth("register");$("login").onclick=()=>auth("login");$("logout").onclick=()=>{token="";sessionStorage.removeItem("aiFirewallToken");if(socket)socket.close();$("feed").textContent="Signed out.";status("Signed out.");};if(token)connect();
+</script></body></html>
